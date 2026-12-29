@@ -17,7 +17,7 @@ export async function analyzeResume(req, res) {
 
     res.status(201).json(report);
   } catch (error) {
-    console.error('[ATS Controller]', error);
+    console.error('[ATSController] analyzeResume:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }

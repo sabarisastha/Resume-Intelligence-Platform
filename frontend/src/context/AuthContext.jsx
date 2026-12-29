@@ -1,85 +1,143 @@
-import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
+
+import React, { createContext, useState, useEffect, useContext } from 'react';
 import api from '../api/axios';
 
-const AuthContext = createContext();
-let profileRequest;
 
-const fetchProfileOnce = () => {
-  if (!profileRequest) {
-    profileRequest = api.get('/auth/profile').finally(() => {
-      profileRequest = null;
-    });
-  }
-  return profileRequest;
-};
+/*
+AUTHENTICATION FLOW:
+
+1. Application starts -> AuthProvider runs.
+2. Check localStorage for an existing token.
+3. If token exists -> call GET /auth/profile.
+4. If profile is valid -> store user details.
+5. If token is invalid -> remove token and logout user.
+6. If server/network fails -> mark authentication as unavailable.
+
+LOGIN:
+1. login(email, password) is called.
+2. Send POST /auth/login.
+3. Receive user and token.
+4. Store token in localStorage.
+5. Update user state.
+
+REGISTER:
+1. register(userData) is called.
+2. Send POST /auth/register.
+3. Receive user and token.
+4. Store token in localStorage.
+5. Update user state.
+
+LOGOUT:
+1. Remove token from localStorage.
+2. Clear user state.
+
+NEXT FILE:
+Frontend -> api/axios.js
+Backend -> authRoutes.js
+*/
+
+
+const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
+
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
+  const [loading, setLoading] = useState(
+    Boolean(localStorage.getItem('token'))
+  );
   const [authUnavailable, setAuthUnavailable] = useState(false);
 
-  const restoreSession = useCallback(async () => {
+  // Restore existing session
+  const restoreSession = async () => {
+
     const token = localStorage.getItem('token');
-    if (!token) return;
+
+    if (!token) {
+      setLoading(false);
+      return;
+    }
 
     try {
-      const { data } = await fetchProfileOnce();
-      setUser(data);
+      const response = await api.get('/auth/profile');
+
+      setUser(response.data);
       setAuthUnavailable(false);
-    } catch (error) {
+    }
+    catch (error) {
+
       if ([401, 403].includes(error.response?.status)) {
+
         localStorage.removeItem('token');
         setUser(null);
         setAuthUnavailable(false);
+
       } else {
-        // A network or server outage does not prove that the saved token is invalid.
         setAuthUnavailable(true);
       }
-    } finally {
+    }
+    finally {
       setLoading(false);
     }
+  };
+
+  // Check session when application starts
+  useEffect(() => {
+    restoreSession();
   }, []);
 
-  useEffect(() => {
-    if (!localStorage.getItem('token')) return undefined;
-    let active = true;
-    Promise.resolve().then(() => {
-      if (active) restoreSession();
-    });
-    return () => { active = false; };
-  }, [restoreSession]);
-
-  const retryProfile = useCallback(() => {
+  // Retry profile request
+  const retryProfile = () => {
     setLoading(true);
     return restoreSession();
-  }, [restoreSession]);
+  };
 
+  // Login
   const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
-    localStorage.setItem('token', data.token);
-    setUser(data.user);
+
+    const response = await api.post('/auth/login', {
+      email,
+      password
+    });
+
+    localStorage.setItem('token', response.data.token);
+    setUser(response.data.user);
     setAuthUnavailable(false);
-    return data;
+
+    return response.data;
   };
 
+  // Register
   const register = async (userData) => {
-    const { data } = await api.post('/auth/register', userData);
-    localStorage.setItem('token', data.token);
-    setUser(data.user);
+
+    const response = await api.post('/auth/register', userData);
+
+    localStorage.setItem('token', response.data.token);
+    setUser(response.data.user);
     setAuthUnavailable(false);
-    return data;
+
+    return response.data;
   };
 
+  // Logout
   const logout = () => {
+
     localStorage.removeItem('token');
     setUser(null);
     setAuthUnavailable(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading, authUnavailable, retryProfile }}>
+    <AuthContext.Provider value={{
+      user,
+      login,
+      register,
+      logout,
+      loading,
+      authUnavailable,
+      retryProfile
+    }}>
       {!loading && children}
     </AuthContext.Provider>
   );

@@ -36,6 +36,7 @@ export async function createResume(req, res) {
     const resume = await resumeService.createResume(req.user.id, req.body);
     res.status(201).json(resume);
   } catch (error) {
+    console.error('[ResumeController] createResume:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -45,6 +46,7 @@ export async function getResumes(req, res) {
     const resumes = await resumeService.getResumesByUser(req.user.id);
     res.json(resumes);
   } catch (error) {
+    console.error('[ResumeController] getResumes:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -54,6 +56,7 @@ export async function getResumeById(req, res) {
     const resume = await resumeService.getResumeById(req.params.resumeId, req.user.id);
     res.json(resume);
   } catch (error) {
+    console.error('[ResumeController] getResumeById:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -63,6 +66,7 @@ export async function updateResume(req, res) {
     const resume = await resumeService.updateResume(req.params.resumeId, req.user.id, req.body);
     res.json(resume);
   } catch (error) {
+    console.error('[ResumeController] updateResume:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -72,6 +76,7 @@ export async function deleteResume(req, res) {
     await resumeService.deleteResume(req.params.resumeId, req.user.id);
     res.json({ message: 'Resume deleted' });
   } catch (error) {
+    console.error('[ResumeController] deleteResume:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -82,10 +87,10 @@ export async function addEducation(req, res) {
   try {
     await verifyResumeOwnership(req.params.resumeId, req.user.id);
     const entry = await educationService.addEducation(req.params.resumeId, req.body);
-    // Sync the full resume to MongoDB after adding a section
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.status(201).json(entry);
   } catch (error) {
+    console.error('[ResumeController] addEducation:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -96,6 +101,7 @@ export async function getEducation(req, res) {
     const entries = await educationService.getEducationByResume(req.params.resumeId);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] getEducation:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -107,6 +113,7 @@ export async function updateEducation(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json(entry);
   } catch (error) {
+    console.error('[ResumeController] updateEducation:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -118,6 +125,7 @@ export async function deleteEducation(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json({ message: 'Education entry deleted' });
   } catch (error) {
+    console.error('[ResumeController] deleteEducation:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -131,6 +139,7 @@ export async function addExperience(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.status(201).json(entry);
   } catch (error) {
+    console.error('[ResumeController] addExperience:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -141,6 +150,7 @@ export async function getExperience(req, res) {
     const entries = await experienceService.getExperienceByResume(req.params.resumeId);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] getExperience:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -152,6 +162,7 @@ export async function updateExperience(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json(entry);
   } catch (error) {
+    console.error('[ResumeController] updateExperience:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -163,6 +174,7 @@ export async function deleteExperience(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json({ message: 'Experience entry deleted' });
   } catch (error) {
+    console.error('[ResumeController] deleteExperience:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -176,6 +188,7 @@ export async function addProject(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.status(201).json(entry);
   } catch (error) {
+    console.error('[ResumeController] addProject:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -186,6 +199,7 @@ export async function getProjects(req, res) {
     const entries = await projectService.getProjectsByResume(req.params.resumeId);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] getProjects:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -197,6 +211,7 @@ export async function updateProject(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json(entry);
   } catch (error) {
+    console.error('[ResumeController] updateProject:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -208,6 +223,7 @@ export async function deleteProject(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json({ message: 'Project deleted' });
   } catch (error) {
+    console.error('[ResumeController] deleteProject:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -221,6 +237,7 @@ export async function addSkill(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.status(201).json(entry);
   } catch (error) {
+    console.error('[ResumeController] addSkill:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -231,6 +248,7 @@ export async function getSkills(req, res) {
     const entries = await skillService.getSkillsByResume(req.params.resumeId);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] getSkills:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -242,6 +260,7 @@ export async function setSkills(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] setSkills:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -253,6 +272,7 @@ export async function removeSkill(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json({ message: 'Skill removed from resume' });
   } catch (error) {
+    console.error('[ResumeController] removeSkill:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -266,6 +286,7 @@ export async function addCertification(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.status(201).json(entry);
   } catch (error) {
+    console.error('[ResumeController] addCertification:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -276,6 +297,7 @@ export async function getCertifications(req, res) {
     const entries = await certificationService.getCertificationsByResume(req.params.resumeId);
     res.json(entries);
   } catch (error) {
+    console.error('[ResumeController] getCertifications:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -287,6 +309,7 @@ export async function updateCertification(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json(entry);
   } catch (error) {
+    console.error('[ResumeController] updateCertification:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -298,6 +321,7 @@ export async function deleteCertification(req, res) {
     await resumeService.syncResumeToMongo(req.params.resumeId, req.user.id);
     res.json({ message: 'Certification deleted' });
   } catch (error) {
+    console.error('[ResumeController] deleteCertification:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }

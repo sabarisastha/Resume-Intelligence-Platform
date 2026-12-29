@@ -17,23 +17,29 @@ import app from './src/app.js';
 import { connectPostgres } from './src/config/db.js';
 import { connectMongo } from './src/config/mongodb.js';
 import { connectQdrant } from './src/config/qdrant.js';
+import { checkOllama } from './src/utils/ollamaService.js';
 
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
-    await Promise.all([connectPostgres(), connectMongo()]);
-    try {
-      await connectQdrant();
-    } catch (error) {
-      console.warn('[RIP] Qdrant unavailable; resume CRUD remains available. Semantic matching is disabled:', error.message);
-    }
+    // Postgres and MongoDB are required; Qdrant and Ollama are optional
+    await Promise.all([
+      connectPostgres(),
+      connectMongo(),
+      connectQdrant().catch((error) => {
+        console.warn('[RIP] Qdrant unavailable; semantic matching is disabled:', error.message);
+      }),
+      checkOllama().catch((error) => {
+        console.warn('[RIP] Ollama unavailable; AI features are disabled:', error.code || error.message);
+      }),
+    ]);
 
     const server = app.listen(PORT, () => {
       console.log(`\n[RIP] Server running on http://localhost:${PORT}`);
       console.log(`[RIP] API base: http://localhost:${PORT}/api\n`);
     });
-    
+
     // AI requests have their own bounded timeout; do not leave API calls open for minutes.
     server.timeout = 130000;
   } catch (error) {

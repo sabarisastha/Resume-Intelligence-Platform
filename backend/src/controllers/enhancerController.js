@@ -10,7 +10,7 @@ export async function enhanceProjectDescription(req, res) {
     );
     res.status(201).json(report);
   } catch (error) {
-    console.error('[Enhancer Controller]', error);
+    console.error('[EnhancerController] enhanceProjectDescription:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }
@@ -25,7 +25,7 @@ export async function enhanceJobDescription(req, res) {
     const report = await enhancerService.enhanceJobDescriptionText(req.user.id, job_description);
     res.status(201).json(report);
   } catch (error) {
-    console.error('[Enhancer Controller]', error);
+    console.error('[EnhancerController] enhanceJobDescription:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }

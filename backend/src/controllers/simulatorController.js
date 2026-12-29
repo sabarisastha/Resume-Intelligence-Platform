@@ -16,7 +16,7 @@ export async function simulateMatch(req, res) {
 
     res.status(201).json(report);
   } catch (error) {
-    console.error('[Simulator Controller]', error);
+    console.error('[SimulatorController] simulateMatch:', error.message);
     res.status(error.status || 500).json({ message: error.message });
   }
 }

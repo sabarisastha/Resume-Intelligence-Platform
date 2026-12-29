@@ -71,53 +71,55 @@ export async function createResumeFromImport(userId, content, originalFile) {
   const resume = await createResume(userId, { title, target_role: 'Imported', template_id: 'original' });
   const dateValue = value => /^\d{4}-\d{2}$/.test(value || '') ? `${value}-01` : value || null;
   try {
-  for (const item of content.education || []) {
-    if (item.institution) await pool.query(
-      `INSERT INTO education (resume_id, institution, degree, field_of_study, start_date, end_date, grade)
+    for (const item of content.education || []) {
+      if (item.institution) await pool.query(
+        `INSERT INTO education (resume_id, institution, degree, field_of_study, start_date, end_date, grade)
        VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [resume.id, item.institution, item.degree || null, item.field_of_study || null, dateValue(item.start_date), dateValue(item.end_date), item.grade || null]
-    );
-  }
-  for (const item of content.experience || []) {
-    if (item.company) await pool.query(
-      `INSERT INTO experience (resume_id, company, role, start_date, end_date, is_current, description)
+        [resume.id, item.institution, item.degree || null, item.field_of_study || null, dateValue(item.start_date), dateValue(item.end_date), item.grade || null]
+      );
+    }
+    for (const item of content.experience || []) {
+      if (item.company) await pool.query(
+        `INSERT INTO experience (resume_id, company, role, start_date, end_date, is_current, description)
        VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [resume.id, item.company, item.role || null, dateValue(item.start_date), dateValue(item.end_date), Boolean(item.is_current), item.description || null]
-    );
-  }
-  for (const item of content.projects || []) {
-    if (item.title) await pool.query(
-      `INSERT INTO projects (resume_id, title, description, tech_stack, github_link, live_link)
+        [resume.id, item.company, item.role || null, dateValue(item.start_date), dateValue(item.end_date), Boolean(item.is_current), item.description || null]
+      );
+    }
+    for (const item of content.projects || []) {
+      if (item.title) await pool.query(
+        `INSERT INTO projects (resume_id, title, description, tech_stack, github_link, live_link)
        VALUES ($1,$2,$3,$4,$5,$6)`,
-      [resume.id, item.title, item.description || null, item.tech_stack || [], item.github_link || null, item.live_link || null]
-    );
-  }
-  for (const item of content.certifications || []) {
-    if (item.name) await pool.query(
-      `INSERT INTO certifications (resume_id, name, issuer, issue_date) VALUES ($1,$2,$3,$4)`,
-      [resume.id, item.name, item.issuer || null, dateValue(item.issue_date)]
-    );
-  }
-  if (content.skills?.length) {
-    const { setSkillsForResume } = await import('./skillService.js');
-    await setSkillsForResume(resume.id, content.skills.map(skill => typeof skill === 'string' ? { name: skill } : skill).filter(skill => skill.name && skill.name.length <= 100));
-  }
+        [resume.id, item.title, item.description || null, item.tech_stack || [], item.github_link || null, item.live_link || null]
+      );
+    }
+    for (const item of content.certifications || []) {
+      if (item.name) await pool.query(
+        `INSERT INTO certifications (resume_id, name, issuer, issue_date) VALUES ($1,$2,$3,$4)`,
+        [resume.id, item.name, item.issuer || null, dateValue(item.issue_date)]
+      );
+    }
+    if (content.skills?.length) {
+      const { setSkillsForResume } = await import('./skillService.js');
+      await setSkillsForResume(resume.id, content.skills.map(skill => typeof skill === 'string' ? { name: skill } : skill).filter(skill => skill.name && skill.name.length <= 100));
+    }
 
-  await syncResumeToMongo(resume.id, userId);
-  const savedResume = await pool.query('SELECT mongo_doc_id FROM resumes WHERE id = $1', [resume.id]);
-  await ResumeDocument.findByIdAndUpdate(savedResume.rows[0].mongo_doc_id, {
-    $set: {
-      'content.personal_info': content.personal_info || {},
-      'content.summary': content.summary || '',
-      ...(originalFile ? { original_file: {
-        filename: originalFile.originalname,
-        mime_type: originalFile.mimetype,
-        data: originalFile.buffer.toString('base64'),
-      } } : {}),
-      ...(originalFile ? { 'template_config.template_id': 'original' } : {}),
-    },
-  });
-  return resume;
+    await syncResumeToMongo(resume.id, userId);
+    const savedResume = await pool.query('SELECT mongo_doc_id FROM resumes WHERE id = $1', [resume.id]);
+    await ResumeDocument.findByIdAndUpdate(savedResume.rows[0].mongo_doc_id, {
+      $set: {
+        'content.personal_info': content.personal_info || {},
+        'content.summary': content.summary || '',
+        ...(originalFile ? {
+          original_file: {
+            filename: originalFile.originalname,
+            mime_type: originalFile.mimetype,
+            data: originalFile.buffer.toString('base64'),
+          }
+        } : {}),
+        ...(originalFile ? { 'template_config.template_id': 'original' } : {}),
+      },
+    });
+    return resume;
   } catch (error) {
     await deleteResume(resume.id, userId).catch(cleanupError => console.warn('[ResumeService] Failed to roll back imported resume:', cleanupError.message));
     throw error;
@@ -180,8 +182,8 @@ export async function updateResume(resumeId, userId, data) {
      WHERE id = $7 AND user_id = $8
      RETURNING *`,
     [Object.hasOwn(data, 'title'), title ?? null,
-      Object.hasOwn(data, 'target_role') || Object.hasOwn(data, 'targetRole'), target_role ?? null,
-      Object.hasOwn(data, 'template_id') || Object.hasOwn(data, 'templateId'), template_id ?? null,
+    Object.hasOwn(data, 'target_role') || Object.hasOwn(data, 'targetRole'), target_role ?? null,
+    Object.hasOwn(data, 'template_id') || Object.hasOwn(data, 'templateId'), template_id ?? null,
       resumeId, userId]
   );
 
